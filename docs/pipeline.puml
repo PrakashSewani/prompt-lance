@@ -1,0 +1,92 @@
+@startuml Prompt Lance Pipeline
+
+skinparam backgroundColor #1a1a2e
+skinparam defaultFontColor #e0e0e0
+skinparam ArrowColor #00d4ff
+skinparam ActivityBorderColor #00d4ff
+skinparam ActivityBackgroundColor #16213e
+skinparam PartitionBackgroundColor #0f3460
+skinparam NoteBackgroundColor #533483
+skinparam NoteFontColor #ffffff
+
+title Prompt Lance — n8n-Centric Pipeline
+
+|Discord Bot|
+start
+:User sends `/lance <prompt>`;
+:POST to n8n webhook\n`/webhook/lance`\n{prompt, mode, user, channel};
+
+|n8n Workflow|
+:Webhook receives payload;
+:Switch on `mode`\n(full / quick / clarify);
+
+note right
+  **full**: all 6 stages
+  **quick**: skip clarify + business
+  **clarify**: intake + questions only
+end note
+
+if (mode?) then (clarify)
+  :INTAKE → CLARIFY;
+  :Return questions to Discord;
+  |Discord Bot|
+  :User sends `/answer <answers>`;
+  :POST answers to n8n webhook;
+  |n8n Workflow|
+  :Continue from ARCHITECTURE;
+elseif (mode?) then (quick)
+  :INTAKE → ARCH → ENGINEER → SYNTHESIZE;
+else (full)
+  :INTAKE → CLARIFY;
+  :Return questions to Discord;
+  |Discord Bot|
+  :User sends `/answer <answers>`;
+  :POST answers to n8n webhook;
+  |n8n Workflow|
+  :Continue full pipeline;
+endif
+
+:INTAKE;
+note right
+  Extract intent,
+  keywords, scope
+end note
+
+:CLARIFY;
+note right
+  Generate SDLC questions
+  (storage, auth, API, etc.)
+end note
+
+:ARCHITECTURE;
+note right
+  Components, patterns,
+  data flow
+end note
+
+:ENGINEERING;
+note right
+  Function internals,
+  signatures, edge cases
+end note
+
+:BUSINESS;
+note right
+  Feasibility, confidence,
+  risks
+end note
+
+:SYNTHESIZE;
+note right
+  Combine all into
+  final optimized prompt
+end note
+
+:Respond to Webhook\nwith final output;
+
+|Discord Bot|
+:Display final prompt\nto user;
+
+stop
+
+@enduml
