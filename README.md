@@ -1,32 +1,20 @@
 # Prompt Lance
 
-A Discord bot that transforms messy, vibe-coder prompts into clean, structured prompts for AI coding assistants. Paste your rough idea, error, or complaint — get back a production-ready prompt.
+A Discord bot that transforms messy, vibe-coder prompts into clean, structured prompts for AI coding assistants. Dockerized with n8n for pipeline orchestration.
 
 ## How It Works
 
 ```
-Discord              n8n                    Ollama (local)
+Discord              n8n (in container)       OpenAI GPT
   │                   │                        │
   │ /lance "fix this" │                        │
-  │──────────────────>│  INTAKE                │
+  │──────────────────>│  AI Agent              │
   │                   │───────────────────────>│
   │                   │<───────────────────────│
-  │                   │  CLARIFY (auto-fill)   │
-  │                   │───────────────────────>│
-  │                   │<───────────────────────│
-  │                   │  ARCHITECTURE          │
-  │                   │───────────────────────>│
-  │                   │<───────────────────────│
-  │                   │  ENGINEERING           │
-  │                   │───────────────────────>│
-  │                   │<───────────────────────│
-  │                   │  SYNTHESIZE            │
-  │                   │───────────────────────>│
-  │                   │<───────────────────────│
-  │<── final prompt ──│                        │
+  │<── refined prompt─│                        │
 ```
 
-No human-in-the-loop. No questions back. The model runs all 5 stages and decides how much depth each one needs based on your input.
+No human-in-the-loop. One prompt in, one refined prompt out.
 
 ---
 
@@ -35,26 +23,8 @@ No human-in-the-loop. No questions back. The model runs all 5 stages and decides
 | Command | Description |
 |---------|-------------|
 | `/lance <prompt>` | Run the full prompt refinement pipeline |
-| `/test <prompt>` | Same as `/lance` but hits the n8n test webhook |
+| `/test <prompt>`  | Same as `/lance` but hits the n8n test webhook |
 | `/run <workflow>` | Trigger any n8n webhook by name |
-
-That's it. One command. Full pipeline. Every time.
-
----
-
-## Request Payload
-
-Every `/lance` and `/test` sends this to n8n:
-
-```json
-{
-  "user": "username",
-  "user_id": 123456789,
-  "channel": "channel-name",
-  "prompt": "your raw input",
-  "mode": "full"
-}
-```
 
 ---
 
@@ -62,14 +32,20 @@ Every `/lance` and `/test` sends this to n8n:
 
 ```
 .
-├── bot/
-│   ├── main.py                # Discord bot entry point
-│   ├── commands.py            # Slash commands — POST to n8n
-│   └── requirements.txt
+├── src/
+│   ├── bot/
+│   │   ├── main.py                # Discord bot entry point
+│   │   ├── commands.py            # Slash commands — POST to n8n
+│   │   ├── prompts/
+│   │   │   └── refine.md          # System prompt for the AI stage
+│   │   └── requirements.txt
+│   └── n8n/
+│       └── Prompt Lance.json      # Exported n8n workflow (import into n8n UI)
 ├── docs/
-│   └── pipeline.puml          # PlantUML pipeline diagram
-├── n8n/
-│   └── docker-compose.yml     # n8n instance
+│   └── pipeline.puml              # PlantUML pipeline diagram
+├── Dockerfile
+├── docker-compose.yml
+├── entrypoint.sh
 ├── .env
 ├── .env.example
 ├── .gitignore
@@ -83,11 +59,14 @@ Every `/lance` and `/test` sends this to n8n:
 ```bash
 # Discord Bot
 DISCORD_BOT_TOKEN=your_discord_bot_token_here
-DISCORD_GUILD_ID=your_guild_id_here
+# DISCORD_GUILD_ID=your_guild_id_here   # optional — instant slash command sync
 
 # n8n Webhooks
-N8N_WEBHOOK_URL=http://localhost:5678/webhook/          # production
-N8N_TEST_WEBHOOK_URL=http://localhost:5678/webhook-test/ # test (used by /test)
+N8N_WEBHOOK_URL=http://localhost:5678/webhook/
+N8N_TEST_WEBHOOK_URL=http://localhost:5678/webhook-test/
+
+# OpenAI (used by n8n AI Agent node)
+OPENAI_API_KEY=your_openai_api_key_here
 ```
 
 ---
@@ -95,27 +74,28 @@ N8N_TEST_WEBHOOK_URL=http://localhost:5678/webhook-test/ # test (used by /test)
 ## Getting Started
 
 ### Prerequisites
-- Python 3.11+
+- Docker
 - Discord Bot Token — [Discord Developer Portal](https://discord.com/developers/applications)
-- Docker (for n8n)
-- Ollama running locally
+- OpenAI API Key
 
 ### 1. Configure environment
 ```bash
 cp .env.example .env
-# Fill in DISCORD_BOT_TOKEN
+# Fill in DISCORD_BOT_TOKEN and OPENAI_API_KEY
 ```
 
-### 2. Start n8n
+### 2. Build and run
 ```bash
-cd n8n && docker compose up -d
+docker compose up --build -d
 ```
-Open `http://localhost:5678` and build your pipeline workflow.
 
-### 3. Run the bot
-```bash
-cd bot && pip install -r requirements.txt && python main.py
-```
+### 3. Import the n8n workflow
+1. Open `http://localhost:5678`
+2. Go to **Workflows** → **Import from File**
+3. Select `src/n8n/Prompt Lance.json`
+4. Add your OpenAI credentials in the **OpenAI Chat Model** node
+5. Add your Discord Bot credentials in the Discord nodes
+6. **Activate** the workflow
 
 ### 4. Use it
 ```
@@ -124,39 +104,31 @@ cd bot && pip install -r requirements.txt && python main.py
 
 ---
 
-## n8n Workflow Design
+## n8n Workflow
 
-Single linear flow — no switch nodes needed:
+The exported workflow (`src/n8n/Prompt Lance.json`) contains:
 
 ```
-[Webhook /lance]
-    → INTAKE (parse intent, extract error/scope)
-    → CLARIFY (model fills gaps, lists assumptions)
-    → ARCHITECTURE (system-level context)
-    → ENGINEERING (function-level detail)
-    → SYNTHESIZE (combine into final prompt)
-    → [Respond to Webhook]
+[Webhook /lance] → [Switch: mode]
+                      ├─ full  → [AI Agent (refine prompt)] → [Send refined prompt]
+                      └─ test  → [Revert Original Message]
 ```
 
-Each stage receives the original prompt + outputs from all previous stages.
+The AI Agent uses the system prompt from `src/bot/prompts/refine.md` to transform your raw input into a structured prompt.
 
 ---
 
-## Pipeline Stages
+## Running Without Docker (development)
 
-| Stage | What It Does |
-|-------|--------------|
-| **INTAKE** | Parse what you're actually trying to do. Extract intent, error messages, scope. |
-| **CLARIFY** | Model fills in missing context on its own. Lists assumptions, not questions. |
-| **ARCHITECTURE** | System-level thinking — what components are involved, what patterns apply. |
-| **ENGINEERING** | Function-level detail — signatures, logic, edge cases, error handling. |
-| **SYNTHESIZE** | Combines everything into one clean, structured prompt for Copilot/Kilo/Cursor. |
+```bash
+# Terminal 1: start n8n
+docker compose up n8n -d
 
----
-
-## PlantUML Diagram
-
-See [`docs/pipeline.puml`](docs/pipeline.puml).
+# Terminal 2: run the bot
+cd src/bot
+pip install -r requirements.txt
+python main.py
+```
 
 ---
 

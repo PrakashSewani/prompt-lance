@@ -1,0 +1,9 @@
+.git
+.env
+.commandcode
+__pycache__
+*.pyc
+n8n_data
+docs
+*.md
+!src/bot/**

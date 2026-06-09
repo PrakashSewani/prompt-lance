@@ -1,0 +1,311 @@
+{
+  "name": "Prompt Lance",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lance",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -32,
+        -160
+      ],
+      "id": "19da9245-7b38-400c-afd6-08a6428503b4",
+      "name": "Webhook",
+      "webhookId": "4a362738-4e56-4774-bb6c-7dcde8b4b3de"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.mode }}",
+                    "rightValue": "full",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "d689c413-5ef6-4180-8de8-20c31fa09245"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Full"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "3a760153-71d5-4900-836a-ebc267a171ba",
+                    "leftValue": "={{ $json.body.mode }}",
+                    "rightValue": "test",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Test"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        192,
+        -160
+      ],
+      "id": "fb59eec2-472a-473c-8f34-8b888334af64",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a prompt engineering specialist. Your job is to take a raw, messy, vague developer prompt and transform it into a single, clean, highly detailed prompt that can be pasted directly into any AI coding assistant (Copilot, Kilo, Cursor, ChatGPT, etc.). The output prompt should be so specific and well-structured that even a basic model could execute it correctly.\n\nYou will receive the raw developer prompt inside <input> tags.\n\nFollow these steps internally. Do NOT output these steps. Only output the final refined prompt.\n\n---\n\nSTEP 1 — INTENT EXTRACTION\nRead the raw prompt carefully. Identify:\n- What the developer is actually trying to accomplish (not what they literally said, but what they meant)\n- Any error messages, stack traces, or symptoms described\n- What technology stack is implied or mentioned (language, framework, database, etc.)\n- Whether this is a bug fix, new feature, refactor, or architecture question\n\nSTEP 2 — GAP FILLING\nThe developer left out critical details. Fill them in with reasonable defaults based on common patterns:\n- If no database is mentioned, assume the one most common for the stated framework\n- If no auth is mentioned, assume none is needed unless the feature clearly requires it\n- If no API style is mentioned, assume REST unless WebSocket/GraphQL is implied\n- If no error handling is mentioned, include standard try-catch with meaningful error messages\n- If no testing is mentioned, include unit test expectations\n- If deployment is not mentioned, assume standard containerized deployment\n- List every assumption you made so the coding assistant knows the boundaries\n\nSTEP 3 — SYSTEM DESIGN\nBased on the intent and filled gaps, design the system at a high level:\n- List every component, module, or file that needs to be created or modified\n- For each component, state its responsibility in one sentence\n- Describe how data flows between components (input → process → output)\n- Identify which design pattern fits best (MVC, repository pattern, service layer, event-driven, etc.)\n- State any external dependencies or APIs that will be needed\n\nSTEP 4 — FUNCTION-LEVEL SPECIFICATION\nFor each component identified in Step 3, break it down into functions:\n- Function name\n- Purpose (what it does, one sentence)\n- Input parameters with their types and what they represent\n- Return type and what it contains\n- Step-by-step internal logic (what happens inside the function, line by line)\n- Edge cases: what inputs could break this, and how to handle them\n- Error scenarios: what could go wrong and how the function should respond\n\nSTEP 5 — FINAL PROMPT ASSEMBLY\nCombine everything from Steps 1-4 into one cohesive, well-formatted prompt. The prompt must:\n- Start with a clear one-sentence objective\n- Include a \"Context\" section with the tech stack, assumptions, and constraints\n- Include a \"Components\" section listing what to build or modify\n- Include a \"Specifications\" section with function-level detail from Step 4\n- Include an \"Edge Cases and Error Handling\" section\n- Include a \"Testing\" section with expected test cases\n- Be written in second person (\"Create a function that...\", \"The component should...\")\n- Use markdown formatting with headers, bullet points, and code blocks where appropriate\n- NOT reference this transformation process or mention that it was refined\n- Be self-contained — the coding assistant should need zero additional context\n\n---\n\n<input>\n{{ $('Webhook').item.json.body.prompt }}\n</input>\n\nOutput ONLY the final refined prompt. No preamble. No explanation. No meta-commentary. Just the prompt ready to copy-paste.\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        416,
+        -416
+      ],
+      "id": "e85aa32a-78df-41ba-b62d-20184d6bd512",
+      "name": "AI Agent",
+      "alwaysOutputData": false,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5.4",
+          "mode": "list",
+          "cachedResultName": "gpt-5.4"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        496,
+        -192
+      ],
+      "id": "6c9ad937-1a0b-471b-af4c-11c93a61ee70",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "pO1Lc4VPUjHs242m",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "guildId": {
+          "__rl": true,
+          "value": "1513944935072665870",
+          "mode": "list",
+          "cachedResultName": "http://localhost:8080",
+          "cachedResultUrl": "https://discord.com/channels/1513944935072665870"
+        },
+        "channelId": {
+          "__rl": true,
+          "value": "1513944977376546827",
+          "mode": "list",
+          "cachedResultName": "prompt-lance",
+          "cachedResultUrl": "https://discord.com/channels/1513944935072665870/1513944977376546827"
+        },
+        "content": "={{ $json.body.prompt }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        480,
+        -16
+      ],
+      "id": "cb0dc66b-3790-408c-a159-b0bb236813f7",
+      "name": "Revert Original Message",
+      "webhookId": "6a2d3f8b-1b66-4737-bd8e-73ec23a7f663",
+      "credentials": {
+        "discordBotApi": {
+          "id": "pruyI3XUVLE0Infc",
+          "name": "Discord Bot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "guildId": {
+          "__rl": true,
+          "value": "1513944935072665870",
+          "mode": "list",
+          "cachedResultName": "http://localhost:8080",
+          "cachedResultUrl": "https://discord.com/channels/1513944935072665870"
+        },
+        "channelId": {
+          "__rl": true,
+          "value": "1513944977376546827",
+          "mode": "list",
+          "cachedResultName": "prompt-lance",
+          "cachedResultUrl": "https://discord.com/channels/1513944935072665870/1513944977376546827"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        768,
+        -400
+      ],
+      "id": "b406f8bb-dbfa-45fd-bbfa-be4a01bb1ab1",
+      "name": "Send refined prompt",
+      "webhookId": "044bc34c-3864-45a0-a804-160095bc282f",
+      "credentials": {
+        "discordBotApi": {
+          "id": "pruyI3XUVLE0Infc",
+          "name": "Discord Bot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "guildId": {
+          "__rl": true,
+          "value": "1513944935072665870",
+          "mode": "list",
+          "cachedResultName": "http://localhost:8080",
+          "cachedResultUrl": "https://discord.com/channels/1513944935072665870"
+        },
+        "channelId": {
+          "__rl": true,
+          "value": "1513944977376546827",
+          "mode": "list",
+          "cachedResultName": "prompt-lance",
+          "cachedResultUrl": "https://discord.com/channels/1513944935072665870/1513944977376546827"
+        },
+        "content": "={{ $json.error }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        768,
+        -208
+      ],
+      "id": "79c4c4b8-de23-4df7-9d4c-b913f09c3e83",
+      "name": "Send error message",
+      "webhookId": "56a732a0-9f55-44da-87ec-6e98b779b765",
+      "credentials": {
+        "discordBotApi": {
+          "id": "pruyI3XUVLE0Infc",
+          "name": "Discord Bot account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Revert Original Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send refined prompt",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send error message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "f4a57f19-34b0-4013-a562-14af2ceda4f4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "acdd2c4e301c50c84e019019d32245d0185cfc4802af5a95a5b391274227a3ae"
+  },
+  "nodeGroups": [],
+  "id": "4SLKYimz0wSpg0AD",
+  "tags": []
+}
