@@ -45,50 +45,28 @@ class Commands(commands.Cog):
         self.bot = bot
 
     @app_commands.command(name="lance", description="Run the full prompt refinement pipeline")
-    @app_commands.describe(prompt="Your raw idea or request")
+    @app_commands.describe(prompt="Your raw idea, error, or request")
     async def lance(self, interaction: discord.Interaction, prompt: str):
         await interaction.response.defer()
         result = await _post_to_n8n("lance", {
             "user": str(interaction.user),
+            "user_id": interaction.user.id,
             "channel": str(interaction.channel),
             "prompt": prompt,
             "mode": "full",
         })
         await interaction.followup.send(_fmt(result))
 
-    @app_commands.command(name="quick", description="Fast pipeline — skip clarifying questions and business analysis")
-    @app_commands.describe(prompt="Your raw idea or request")
-    async def quick(self, interaction: discord.Interaction, prompt: str):
-        await interaction.response.defer()
-        result = await _post_to_n8n("lance", {
-            "user": str(interaction.user),
-            "channel": str(interaction.channel),
-            "prompt": prompt,
-            "mode": "quick",
-        })
-        await interaction.followup.send(_fmt(result))
-
-    @app_commands.command(name="clarify", description="Intake + SDLC clarifying questions only")
-    @app_commands.describe(prompt="Your raw idea or request")
-    async def clarify(self, interaction: discord.Interaction, prompt: str):
-        await interaction.response.defer()
-        result = await _post_to_n8n("lance", {
-            "user": str(interaction.user),
-            "channel": str(interaction.channel),
-            "prompt": prompt,
-            "mode": "clarify",
-        })
-        await interaction.followup.send(_fmt(result))
-
-    @app_commands.command(name="test", description="Test the pipeline with a sample prompt via test webhook")
+    @app_commands.command(name="test", description="Test the pipeline via n8n test webhook")
     @app_commands.describe(prompt="Your test prompt")
     async def test(self, interaction: discord.Interaction, prompt: str):
         await interaction.response.defer()
-        result = await _post_to_n8n("", {
+        result = await _post_to_n8n("lance", {
             "user": str(interaction.user),
+            "user_id": interaction.user.id,
             "channel": str(interaction.channel),
             "prompt": prompt,
-            "mode": "full",
+            "mode": "test",
         }, test=True)
         await interaction.followup.send(f"**[TEST]** {_fmt(result)}")
 
@@ -98,6 +76,7 @@ class Commands(commands.Cog):
         await interaction.response.defer()
         result = await _post_to_n8n(workflow_name, {
             "user": str(interaction.user),
+            "user_id": interaction.user.id,
             "channel": str(interaction.channel),
         })
         await interaction.followup.send(_fmt(result))
